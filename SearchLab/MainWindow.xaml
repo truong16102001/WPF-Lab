@@ -9,12 +9,32 @@
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <TextBlock Text="Tên sản phẩm" VerticalAlignment="Center"/>
-            <TextBox x:Name="SearchBox" Width="220" Margin="8,0"/>
+            <TextBox x:Name="SearchBox" Width="220" MaxLength="100" Margin="8,0"/>
             <Button x:Name="SearchButton" Content="Tìm" Width="72" Click="Search_Click"/>
+            <Button Content="Đếm tất cả" Width="90" Margin="8,0,0,0" Click="Count_Click"/>
         </StackPanel>
 
+        <GroupBox Header="Tạo sản phẩm" DockPanel.Dock="Top" Margin="0,12,0,0" Padding="8">
+            <WrapPanel>
+                <StackPanel Margin="0,0,12,4">
+                    <Label Content="Tên sản phẩm" Target="{Binding ElementName=ProductNameBox}"/>
+                    <TextBox x:Name="ProductNameBox" Width="220" MaxLength="100"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,4">
+                    <Label Content="Giá" Target="{Binding ElementName=ProductPriceBox}"/>
+                    <TextBox x:Name="ProductPriceBox" Width="110"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,4">
+                    <Label Content="Tồn kho" Target="{Binding ElementName=ProductStockBox}"/>
+                    <TextBox x:Name="ProductStockBox" Width="80"/>
+                </StackPanel>
+                <Button Content="Thêm" Width="72" Margin="0,0,0,4"
+                        VerticalAlignment="Bottom" Click="CreateProduct_Click"/>
+            </WrapPanel>
+        </GroupBox>
+
         <TextBlock x:Name="StatusText" DockPanel.Dock="Top"
-               Margin="0,10" Text="Sẵn sàng."/>
+               Margin="0,10" TextWrapping="Wrap" Text="Sẵn sàng."/>
 
         <DataGrid x:Name="ProductsGrid"
               AutoGenerateColumns="True"
