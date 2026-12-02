@@ -1,18 +1,26 @@
 # WPF-Lab
 
-Bài lab WPF trên .NET 8 để thực hành tìm kiếm sản phẩm, ADO.NET và cách điều tra UI bị đứng hoặc deadlock.
+## 1. WPF + dữ liệu trong bộ nhớ
 
-## Chạy project
+### 1.1. Tạo project WPF
 
-Mở `WPF-Lab.sln` trong Visual Studio trên Windows, chọn `SearchLab` và bấm **F5**. Giai đoạn hiện tại dùng dữ liệu mẫu trong C#.
+Trong Visual Studio, tạo project `SearchLab` từ template **WPF Application (C#)**, chọn **.NET 8** và bấm **F5** để kiểm tra cửa sổ mặc định.
 
-## Các giai đoạn
+### 1.2. Tạo giao diện XAML
 
-| Giai đoạn | Implement | Tự kiểm tra |
-| --- | --- | --- |
-| **1. WPF + dữ liệu trong bộ nhớ** ✅ | Tạo màn hình XAML → tạo `Product` và dữ liệu mẫu → gọi `InitializeComponent()` → gán `ItemsSource` → lọc bằng LINQ trong sự kiện click. | Ô trống hiện 3 dòng, `CHUỘT` hiện 1 dòng, `abc` hiện 0 dòng. Xóa từ khóa rồi tìm lại phải hiện đủ 3 dòng. |
-| **2. SQL Server + ADO.NET** | Tạo database test và bảng `Product` → viết truy vấn có tham số → đọc bằng `ExecuteReader()` → đưa kết quả lên lưới. | Dùng lại các ca test của giai đoạn 1. Kiểm tra connection và reader được giải phóng sau khi đọc. |
-| **3. Search chậm và UI bị chặn** | Giữ khóa trong SQL Server test → gọi truy vấn đồng bộ → xem UI thread bằng Break All → đổi sang `await ExecuteReaderAsync()`. | Khi SQL còn chờ, giao diện vẫn phản hồi ở bản async. Nhả khóa thì lưới hiện kết quả. |
-| **4. UI deadlock** | Tái hiện `.Result` và cặp `.Wait()` + `Dispatcher.Invoke()` → kiểm tra bên nào đang chờ → sửa bằng `await`. | Nhả khóa SQL mà bản lỗi vẫn đứng. Bản sửa phản hồi trong lúc chờ và cập nhật lưới khi truy vấn xong. |
+Trong [MainWindow.xaml](SearchLab/MainWindow.xaml), thêm ô nhập từ khóa, nút **Tìm**, dòng trạng thái và `DataGrid`. Chạy thử để kiểm tra bố cục và thấy lưới trống.
 
-Khi luyện một lỗi, ghi lại **hiện tượng → bằng chứng → nguyên nhân → cách sửa → kết quả sau khi sửa**.
+### 1.3. Tạo model và hiển thị dữ liệu
+
+Tạo lớp [Product](SearchLab/Product.cs) với bốn thuộc tính `Id`, `Name`, `Price` và `Stock`. Trong [MainWindow.xaml.cs](SearchLab/MainWindow.xaml.cs), tạo danh sách ba sản phẩm mẫu. Gọi `InitializeComponent()` trước khi gán danh sách vào `ProductsGrid.ItemsSource`. Chạy thử và kiểm tra lưới có **3 dòng, 4 cột**.
+
+### 1.4. Xử lý nút Tìm
+
+Gắn sự kiện `Search_Click`. Đọc từ khóa bằng `Trim()`, lọc danh sách gốc bằng LINQ theo tên sản phẩm và bỏ qua khác biệt hoa thường. Gán kết quả vào `ItemsSource` và cập nhật số dòng trên giao diện.
+
+### 1.5. Tự kiểm tra
+
+- Để trống hoặc chỉ nhập dấu cách → hiện cả **3** sản phẩm.
+- Nhập `CHUỘT` hoặc `  Chuột  ` → hiện đúng **1** sản phẩm.
+- Nhập `abc` → báo **0** kết quả và lưới rỗng.
+- Xóa từ khóa rồi bấm **Tìm** → hiện lại cả **3** sản phẩm.
