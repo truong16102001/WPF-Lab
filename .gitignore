@@ -1,0 +1,19 @@
+# Visual Studio local settings and caches
+.vs/
+*.user
+*.suo
+
+# Build, test, and NuGet artifacts
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+*.nupkg
+*.snupkg
+
+# Local configuration and database files
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.mdf
+*.ldf
