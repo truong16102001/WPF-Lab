@@ -44,3 +44,42 @@ Kiểm tra tên, giá và tồn kho trên form rồi gọi `CreateProduct()`. `E
 
 `Open()` mở kết nối trước khi chạy SQL. `Dispose()` giải phóng tài nguyên. `using var` tự gọi `Dispose()` để trả kết nối về connectionpool khi ra khỏi phạm vi hàm, kể cả khi có lỗi. 
 Trong `Search()`, sau khi đọc hết dữ liệu, tài nguyên được giải phóng theo thứ tự reader → command → connection.
+
+## 3. Search chậm và UI bị chặn
+
+### 3.1. Tái hiện với Search đồng bộ
+
+1. Tạo hàm `Search()` dùng `ExecuteReader()` và gọi trực tiếp từ nút **Tìm**. Dùng `WITH (READCOMMITTEDLOCK)` trong câu `SELECT` để truy vấn phải chờ nếu bảng đang bị khóa độc quyền.
+2. Trong SSMS, bôi đen và chạy **chỉ phần A**. Khi thấy `TransactionDangMo = 1`, giữ nguyên tab.
+
+```sql
+-- PHẦN A: Giữ khóa
+USE SearchLabDb;
+SET LOCK_TIMEOUT 3000;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    SELECT TOP (1) Id
+    FROM dbo.Product WITH (TABLOCKX, HOLDLOCK);
+
+    SELECT @@TRANCOUNT AS TransactionDangMo;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;
+END CATCH;
+
+-- PHẦN B: Nhả khóa. Chưa chạy phần này.
+IF @@TRANCOUNT > 0 ROLLBACK;
+SELECT @@TRANCOUNT AS TransactionDangMo;
+```
+
+3. Chạy app, nhập `chuot` và bấm **Tìm**. Thử gõ vào ô tìm. UI đứng vì `ExecuteReader()` chặn UI thread trong lúc SQL chờ khóa. Có thể dùng **Debug → Break All → Call Stack** để xem vị trí đang chờ, rồi bấm **Continue**.
+4. Sau vài giây, quay về **đúng tab SSMS** và chạy **chỉ phần B**. Khi `TransactionDangMo = 0`, khóa được nhả. Nếu truy vấn chưa timeout, lưới hiện kết quả và UI phản hồi lại mà không cần bấm **Tìm** lần nữa.
+
+### 3.2. Chuyển Search sang async/await
+
+Tạo `SearchAsync()` với `OpenAsync()`, `ExecuteReaderAsync()` và `ReadAsync()`. Trong `Search_Click`, dùng `await`, hiện **Đang tìm…** và mở lại nút **Tìm** trong `finally`.
+
+Thử giữ khóa lần nữa. Trong lúc SQL còn chờ, vẫn gõ được vào ô tìm hoặc kéo cửa sổ. Sau khi `ROLLBACK`, lưới hiện kết quả theo từ khóa lúc bấm **Tìm**. `await` giúp UI phản hồi trong lúc chờ, còn SQL vẫn đợi khóa được nhả.

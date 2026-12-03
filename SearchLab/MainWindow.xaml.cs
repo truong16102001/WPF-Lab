@@ -20,16 +20,42 @@ namespace SearchLab
         }
 
         /// <summary>Tìm sản phẩm theo từ khóa và hiển thị số kết quả.</summary>
-        private void Search_Click(object sender, RoutedEventArgs e)
+        //private void Search_Click(object sender, RoutedEventArgs e)
+        //{
+        //    try
+        //    {
+        //        StatusText.Text = $"Tìm thấy {ReloadProducts()} sản phẩm.";
+        //    }
+        //    catch (SqlException ex)
+        //    {
+        //        Debug.WriteLine(ex);
+        //        StatusText.Text = "Không tìm được sản phẩm. Hãy kiểm tra kết nối và thử lại.";
+        //    }
+        //}
+
+        /// <summary>Tìm sản phẩm bất đồng bộ và cập nhật lưới khi có kết quả.</summary>
+        private async void Search_Click(object sender, RoutedEventArgs e)
         {
+            string keyword = SearchBox.Text.Trim();
+
+            SearchButton.IsEnabled = false;
+            StatusText.Text = "Đang tìm...";
+
             try
             {
-                StatusText.Text = $"Tìm thấy {ReloadProducts()} sản phẩm.";
+                var products = await _repository.SearchAsync(keyword);
+
+                ProductsGrid.ItemsSource = products;
+                StatusText.Text = $"Tìm thấy {products.Count} sản phẩm.";
             }
             catch (SqlException ex)
             {
                 Debug.WriteLine(ex);
-                StatusText.Text = "Không tìm được sản phẩm. Hãy kiểm tra kết nối và thử lại.";
+                StatusText.Text = "Tìm kiếm thất bại. Hãy thử lại.";
+            }
+            finally
+            {
+                SearchButton.IsEnabled = true;
             }
         }
 

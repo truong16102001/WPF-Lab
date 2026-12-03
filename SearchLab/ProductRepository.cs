@@ -24,7 +24,7 @@ namespace SearchLab
 
             command.CommandText = """
             SELECT Id, Name, Price, Stock
-            FROM dbo.Product
+            FROM dbo.Product WITH (READCOMMITTEDLOCK)
             WHERE @keyword = N''
             OR CHARINDEX(@keyword, Name COLLATE Latin1_General_100_CI_AI) > 0
             ORDER BY Id;
@@ -36,6 +36,40 @@ namespace SearchLab
 
             using var reader = command.ExecuteReader();
             while (reader.Read())
+            {
+                products.Add(new Product
+                {
+                    Id = reader.GetInt32(0),
+                    Name = reader.GetString(1),
+                    Price = reader.GetDecimal(2),
+                    Stock = reader.GetInt32(3)
+                });
+            }
+
+            return products;
+        }
+
+        public async Task<List<Product>> SearchAsync(string keyword)
+        {
+            var products = new List<Product>();
+
+            using var connection = new SqlConnection(_connectionString);
+            using var command = connection.CreateCommand();
+
+            command.CommandText = """
+            SELECT Id, Name, Price, Stock
+            FROM dbo.Product WITH (READCOMMITTEDLOCK)
+            WHERE @keyword = N''
+            OR CHARINDEX(@keyword, Name COLLATE Latin1_General_100_CI_AI) > 0
+            ORDER BY Id;
+            """;
+
+            command.Parameters.Add("@keyword", SqlDbType.NVarChar, 100).Value = keyword;
+
+            await connection.OpenAsync();
+
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
                 products.Add(new Product
                 {
